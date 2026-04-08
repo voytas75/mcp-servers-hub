@@ -20,5 +20,8 @@ services:
     tty: true
     ports:
       - "8080:8080"
+      - "127.0.0.1:18081:18081"
+      - "127.0.0.1:18082:18082"
+      - "127.0.0.1:18083:18083"
     # Network mode for potential HTTP-based MCP servers
     network_mode: bridge
