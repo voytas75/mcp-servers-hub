@@ -72,6 +72,44 @@ command = "/home/you/.local/bin/mcp-filesystem"
 command = "/home/you/.local/bin/mcp-context7"
 ```
 
+### Local filesystem access and network boundary
+
+The shared configuration exposes host ports only on `127.0.0.1`. Context7 is
+configured as `@upstash/context7-mcp@2.3.0`; configuration validation alone does
+not prove successful package startup or documentation lookup.
+
+Filesystem MCP defaults to `/tmp` inside the container. Host project access is
+not enabled in the shared configuration. For a local opt-in, create ignored
+`compose.local.yml` and `supervisord.local.conf` files. Copy `supervisord.conf`
+to the local file and extend `FILESYSTEM_BRIDGE_ALLOWED_DIRS` with the exact
+container path. Mount the corresponding host directory and replace the supervisor
+config mount in the override, for example:
+
+```yaml
+services:
+  mcp-hub:
+    volumes:
+      - /absolute/host/projects:/workspace/projects:rw
+      - ./supervisord.local.conf:/etc/supervisord.conf:ro
+```
+
+For this example, use `/tmp:/workspace/projects` in the local supervisor allowlist.
+Read-write access permits MCP clients to modify every file in the mounted tree;
+use the smallest required directory and choose `:ro` when writes are unnecessary.
+The local supervisor file is a full copy: reconcile it after shared config updates.
+
+Validate without starting containers:
+
+```bash
+docker compose config --quiet
+docker compose -f docker-compose.yml -f compose.local.yml config --quiet
+```
+
+To activate the local variant, explicitly use both `-f` arguments with Compose.
+Ordinary `docker compose` does not load `compose.local.yml`. Existing containers
+are not reconfigured by file edits or validation; activation/recreation is a
+separate operator action. No runtime acceptance is implied by these examples.
+
 ### Management Commands
 ```bash
 # View MCP server status
